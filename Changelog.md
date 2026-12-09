@@ -3,6 +3,9 @@
 ## Unreleased
 ##### 2026-XX-YY
 
+- Added PHP 8.6 support
+- Removed Laravel 11 support
+- Changed the minimum Laravel versions to v12.74 and v13.44.1, respectively
 - Fixed the major performance bottleneck of every permission check reading and unserializing the entire permission list from the cache store, by keeping the loaded permissions in memory
 - Changed the `PermissionRegistrar` to be bound as a singleton in the container
 - Added the `PermissionRegistrar::forgetLoadedPermissions()` method

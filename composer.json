@@ -29,15 +29,15 @@
     ],
     "require": {
         "php" : "^8.3",
-        "illuminate/auth": "^11.46.2|^12.50|^13.0",
-        "illuminate/container": "^11.46.2|^12.50|^13.0",
-        "illuminate/contracts": "^11.46.2|^12.50|^13.0",
-        "illuminate/database": "^11.46.2|^12.50|^13.0",
+        "illuminate/auth": "^12.74|^13.44.1",
+        "illuminate/container": "^12.74|^13.44.1",
+        "illuminate/contracts": "^12.74|^13.44.1",
+        "illuminate/database": "^12.74|^13.44.1",
         "konekt/concord": "^1.14"
     },
     "require-dev": {
-        "orchestra/testbench": "^9.0|^10.0|^11.0",
-        "phpunit/phpunit" : "^10.0|^11.0"
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit" : "^11.5.50"
     },
     "autoload": {
         "psr-4": {
@@ -60,7 +60,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "2.0.x-dev"
+            "dev-master": "2.3.x-dev"
         }
     }
 }
