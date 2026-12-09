@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Konekt\Acl\Exceptions\PermissionAlreadyExists;
 use Konekt\Acl\Models\Permission;
 use Konekt\Acl\Models\PermissionProxy;
 use Konekt\Acl\PermissionRegistrar;
@@ -107,6 +108,63 @@ class InMemoryPermissionsTest extends TestCase
         event($event($this));
 
         $this->assertCount(0, $this->registrar->getPermissions());
+    }
+
+    #[Test] public function permissions_can_be_found_by_name_and_guard()
+    {
+        $this->assertEquals('edit-articles', Permission::findByName('edit-articles')->name);
+        $this->assertEquals('admin-permission', Permission::findByName('admin-permission', 'admin')->name);
+        $this->assertEquals('admin', Permission::findByName('admin-permission', 'admin')->guard_name);
+
+        $this->assertNull(Permission::findByName('admin-permission'));
+        $this->assertNull(Permission::findByName('edit-articles', 'admin'));
+        $this->assertNull(Permission::findByName('no-such-permission'));
+    }
+
+    #[Test] public function newly_created_permissions_can_be_found_by_name()
+    {
+        $this->assertNull(Permission::findByName('publish-articles'));
+
+        PermissionProxy::create(['name' => 'publish-articles']);
+
+        $this->assertEquals('publish-articles', Permission::findByName('publish-articles')->name);
+    }
+
+    #[Test] public function the_name_lookup_is_rebuilt_when_a_long_running_process_starts_a_new_operation()
+    {
+        $this->assertNotNull(Permission::findByName('edit-articles'));
+
+        Cache::forever(PermissionRegistrar::CACHE_KEY, collect());
+        $this->assertNotNull(Permission::findByName('edit-articles'));
+
+        event('Laravel\Octane\Events\RequestReceived');
+
+        $this->assertNull(Permission::findByName('edit-articles'));
+    }
+
+    #[Test] public function in_case_of_duplicate_names_the_first_permission_is_found()
+    {
+        $original = Permission::findByName('edit-news');
+        Permission::query()->create(['name' => 'edit-news']); // Bypasses the duplicate check
+        $this->registrar->forgetCachedPermissions();
+
+        $this->assertCount(2, $this->registrar->getPermissions()->where('name', 'edit-news'));
+        $this->assertEquals($original->id, Permission::findByName('edit-news')->id);
+    }
+
+    #[Test] public function a_permission_cannot_be_created_twice_with_the_same_name_and_guard()
+    {
+        $this->expectException(PermissionAlreadyExists::class);
+
+        PermissionProxy::create(['name' => 'edit-news']);
+    }
+
+    #[Test] public function the_same_permission_name_can_be_created_for_another_guard()
+    {
+        PermissionProxy::create(['name' => 'edit-news', 'guard_name' => 'admin']);
+
+        $this->assertEquals('admin', Permission::findByName('edit-news', 'admin')->guard_name);
+        $this->assertEquals('web', Permission::findByName('edit-news')->guard_name);
     }
 
     public static function operationStartEvents(): array

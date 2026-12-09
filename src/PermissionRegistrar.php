@@ -8,6 +8,7 @@ use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Collection;
+use Konekt\Acl\Contracts\Permission as PermissionContract;
 use Konekt\Acl\Exceptions\PermissionDoesNotExist;
 use Konekt\Acl\Models\PermissionProxy;
 
@@ -26,6 +27,13 @@ class PermissionRegistrar
      * is only hit (and the result unserialized) once per request/job
      */
     protected ?Collection $permissions = null;
+
+    /**
+     * The loaded permissions indexed by guard and name, for fast lookups
+     *
+     * @var array<string, array<string, PermissionContract>>|null
+     */
+    protected ?array $index = null;
 
     public function __construct(Gate $gate, CacheManager $cache)
     {
@@ -60,6 +68,7 @@ class PermissionRegistrar
     public function forgetLoadedPermissions(): void
     {
         $this->permissions = null;
+        $this->index = null;
     }
 
     public function getPermissions(): Collection
@@ -67,5 +76,18 @@ class PermissionRegistrar
         return $this->permissions ??= $this->cache->remember(static::CACHE_KEY, config('konekt.acl.cache_expiration_time'), function () {
             return PermissionProxy::with('roles')->get();
         });
+    }
+
+    public function findPermission(string $name, string $guardName): ?PermissionContract
+    {
+        if (null === $this->index) {
+            $this->index = [];
+            foreach ($this->getPermissions() as $permission) {
+                // The first one wins, in case of (unlikely) duplicates
+                $this->index[$permission->guard_name][$permission->name] ??= $permission;
+            }
+        }
+
+        return $this->index[$guardName][$name] ?? null;
     }
 }

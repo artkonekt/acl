@@ -36,7 +36,7 @@ class Permission extends Model implements PermissionContract
     {
         $attributes['guard_name'] = $attributes['guard_name'] ?? Guard::getDefaultName(static::class);
 
-        if (static::getPermissions()->where('name', $attributes['name'])->where('guard_name', $attributes['guard_name'])->first()) {
+        if (static::registrar()->findPermission($attributes['name'], $attributes['guard_name'])) {
             throw PermissionAlreadyExists::create($attributes['name'], $attributes['guard_name']);
         }
 
@@ -64,17 +64,14 @@ class Permission extends Model implements PermissionContract
 
     public static function findByName(string $name, ?string $guardName = null): ?PermissionContract
     {
-        return static::getPermissions()
-            ->where('name', $name)
-            ->where('guard_name', $guardName ?? Guard::getDefaultName(static::class))
-            ->first();
+        return static::registrar()->findPermission($name, $guardName ?? Guard::getDefaultName(static::class));
     }
 
     public static function findOrCreate(string $name, ?string $guardName = null): PermissionContract
     {
         $guardName = $guardName ?? Guard::getDefaultName(static::class);
 
-        $permission = static::getPermissions()->where('name', $name)->where('guard_name', $guardName)->first();
+        $permission = static::registrar()->findPermission($name, $guardName);
 
         if (!$permission) {
             return static::create(['name' => $name, 'guard_name' => $guardName]);
@@ -93,6 +90,11 @@ class Permission extends Model implements PermissionContract
      */
     protected static function getPermissions(): Collection
     {
-        return app(PermissionRegistrar::class)->getPermissions();
+        return static::registrar()->getPermissions();
+    }
+
+    protected static function registrar(): PermissionRegistrar
+    {
+        return app(PermissionRegistrar::class);
     }
 }
