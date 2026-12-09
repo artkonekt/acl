@@ -1,6 +1,7 @@
 # Konekt Acl Changelog
 
-## Unreleased
+## 2.4.0
+##### 2026-12-09
 
 - Changed permission lookups by name (`findByName()`, `findOrCreate()`, `create()`) to use an index instead of scanning the entire permission list (~65x faster)
 - Added the `PermissionRegistrar::findPermission()` method
