@@ -1,5 +1,14 @@
 # Konekt Acl Changelog
 
+## Unreleased
+##### 2026-XX-YY
+
+- Fixed the major performance bottleneck of every permission check reading and unserializing the entire permission list from the cache store, by keeping the loaded permissions in memory
+- Changed the `PermissionRegistrar` to be bound as a singleton in the container
+- Added the `PermissionRegistrar::forgetLoadedPermissions()` method
+- Added resetting the in-memory permissions at the start of every Octane request/task/tick and queue job
+- Changed the `acl:cache:clear` command to use the `PermissionRegistrar` (it also drops the in-memory permissions)
+
 ## 2.2.0
 ##### 2026-04-17
 

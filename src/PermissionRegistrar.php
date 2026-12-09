@@ -21,6 +21,12 @@ class PermissionRegistrar
     /** @var CacheManager */
     protected $cache;
 
+    /**
+     * In-memory copy of the cached permissions, so that the cache store
+     * is only hit (and the result unserialized) once per request/job
+     */
+    protected ?Collection $permissions = null;
+
     public function __construct(Gate $gate, CacheManager $cache)
     {
         $this->gate = $gate;
@@ -43,12 +49,22 @@ class PermissionRegistrar
 
     public function forgetCachedPermissions()
     {
+        $this->forgetLoadedPermissions();
         $this->cache->forget(static::CACHE_KEY);
+    }
+
+    /**
+     * Drops the in-memory copy of the permissions, but leaves the cache store intact.
+     * Long-running processes (Octane, queue workers) call this before each operation.
+     */
+    public function forgetLoadedPermissions(): void
+    {
+        $this->permissions = null;
     }
 
     public function getPermissions(): Collection
     {
-        return $this->cache->remember(static::CACHE_KEY, config('konekt.acl.cache_expiration_time'), function () {
+        return $this->permissions ??= $this->cache->remember(static::CACHE_KEY, config('konekt.acl.cache_expiration_time'), function () {
             return PermissionProxy::with('roles')->get();
         });
     }

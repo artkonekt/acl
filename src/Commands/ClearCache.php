@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace Konekt\Acl\Commands;
 
-use Illuminate\Cache\CacheManager;
 use Illuminate\Console\Command;
 use Konekt\Acl\PermissionRegistrar;
 
@@ -24,29 +23,9 @@ class ClearCache extends Command
 
     protected $description = 'Clear the ACL cache';
 
-    /**
-     * The cache manager instance.
-     *
-     * @var \Illuminate\Cache\CacheManager
-     */
-    protected $cache;
-
-    /**
-     * Create a new cache clear command instance.
-     *
-     * @param  \Illuminate\Cache\CacheManager  $cache
-     * @return void
-     */
-    public function __construct(CacheManager $cache)
+    public function handle(PermissionRegistrar $registrar)
     {
-        parent::__construct();
-
-        $this->cache = $cache;
-    }
-
-    public function handle()
-    {
-        $this->cache->store(null)->forget(PermissionRegistrar::CACHE_KEY);
+        $registrar->forgetCachedPermissions();
 
         $this->info('The ACL cache has been cleared.');
     }
