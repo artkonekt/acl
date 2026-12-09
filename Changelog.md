@@ -1,7 +1,7 @@
 # Konekt Acl Changelog
 
-## Unreleased
-##### 2026-XX-YY
+## 2.3.0
+##### 2026-12-09
 
 - Added PHP 8.6 support
 - Removed Laravel 11 support
